@@ -1,6 +1,6 @@
 import streamlit as st
 from datetime import datetime
-import random, io, base64, qrcode, urllib.request, wikipedia
+import random, io, base64, qrcode, urllib.request, urllib.parse, json
 from PIL import Image, ImageDraw
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
@@ -24,25 +24,27 @@ header[data-testid="stHeader"] { display: none; }
 """, unsafe_allow_html=True)
 
 @st.cache_data(show_spinner=False)
-def ambil_foto_wiki(judul_artikel, warna_bg):
+def ambil_foto_wiki(judul, warna_bg):
     try:
-        page = wikipedia.page(judul_artikel, auto_suggest=False)
-        for url in page.images:
-            if url.lower().endswith((".jpg", ".jpeg", ".png")) and "icon" not in url.lower() and "logo" not in url.lower():
-                req = urllib.request.Request(url, headers={"User-Agent": "KopiNakula/1.0"})
-                img = Image.open(urllib.request.urlopen(req, timeout=6)).convert("RGB")
-                img.thumbnail((250, 250))
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=85)
-                return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+        q = urllib.parse.quote(judul)
+        host = "en.wikipedia." + "org"
+        api = f"https://{host}/w/api.php?action=query&titles={q}&prop=pageimages&format=json&pithumbsize=300"
+        req = urllib.request.Request(api, headers={"User-Agent": "KopiNakulaBot/1.0"})
+        data = json.loads(urllib.request.urlopen(req, timeout=6).read().decode())
+        pages = data["query"]["pages"]
+        img_url = list(pages.values())[0]["thumbnail"]["source"]
+        img_req = urllib.request.Request(img_url, headers={"User-Agent": "KopiNakulaBot/1.0"})
+        img = Image.open(urllib.request.urlopen(img_req, timeout=6)).convert("RGB")
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
     except Exception:
-        pass
-    img = Image.new("RGB", (140, 140), warna_bg)
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        img = Image.new("RGB", (140, 140), warna_bg)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 def buat_qris(teks):
     buf = io.BytesIO()
