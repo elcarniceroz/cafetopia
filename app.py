@@ -56,7 +56,7 @@ st.markdown('<div class="cafe-banner"><h1>☕ Kopi Nakula</h1><p>Specialty Coffe
 menu_items = {
     "Palm Sugar Latte": {"harga": 25000, "desc": "Espresso house blend, susu segar & gula aren organik.", "img": ambil_foto_wiki("Latte", "#6F4E37")},
     "Caramel Macchiato": {"harga": 32000, "desc": "Espresso, steamed milk lembut & saus karamel.", "img": ambil_foto_wiki("Latte macchiato", "#8D5B4C")},
-    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin yang menyegarkan.", "img": ambil_foto_wiki("Caffè Americano", "#3E2723")},
+    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin yang menyegarkan.", "img": ambil_foto_wiki("Iced coffee", "#3E2723")},
     "Croissant Butter": {"harga": 22000, "desc": "Pastry renyah berlapis mentega Prancis hangat.", "img": ambil_foto_wiki("Croissant", "#B07D62")},
     "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": ambil_foto_wiki("French fries", "#9C6644")}
 }
