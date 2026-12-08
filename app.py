@@ -1,7 +1,6 @@
 import streamlit as st
 from datetime import datetime
-import random, io, base64, qrcode
-from PIL import Image, ImageDraw
+import random, io, qrcode
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
 
@@ -13,7 +12,7 @@ header[data-testid="stHeader"] { display: none; }
 .cafe-banner h1 { color: #FFFFFF !important; margin: 0; font-size: 1.45rem !important; }
 .cafe-banner p { color: #F5EBE0 !important; margin: 4px 0 0 0; font-size: 0.82rem; }
 .menu-card { display: flex; align-items: center; background-color: #FAF6F0 !important; border: 1px solid #DFD3C3 !important; border-radius: 14px; padding: 10px; margin-bottom: 8px; gap: 12px; }
-.menu-img { width: 72px; height: 72px; border-radius: 12px; flex-shrink: 0; }
+.menu-img { width: 78px; height: 78px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background-color: #E6CCB2; }
 .menu-title { font-size: 0.96rem; font-weight: 700; color: #2C1E16 !important; margin-bottom: 2px; }
 .menu-desc { font-size: 0.74rem; color: #5C4D43 !important; margin-bottom: 4px; line-height: 1.25; }
 .menu-price { font-size: 0.88rem; font-weight: 700; color: #8B4513 !important; }
@@ -23,29 +22,6 @@ header[data-testid="stHeader"] { display: none; }
 </style>
 """, unsafe_allow_html=True)
 
-def gambar_menu(tipe, bg):
-    img = Image.new("RGB", (140, 140), bg)
-    d = ImageDraw.Draw(img)
-    if tipe == "kopi":
-        d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
-        d.arc((88, 55, 112, 85), start=-90, end=90, fill="#FFFFFF", width=5)
-        d.rectangle((48, 52, 92, 65), fill="#D4A373")
-    elif tipe == "es":
-        d.polygon(((46, 40), (94, 40), (86, 110), (54, 110)), fill="#FFFFFF")
-        d.rectangle((52, 55, 88, 102), fill="#4A2C18")
-        d.line(((75, 22), (68, 60)), fill="#E63946", width=4)
-    elif tipe == "roti":
-        d.ellipse((30, 52, 110, 96), fill="#E09F3E")
-        d.arc((45, 56, 75, 90), start=200, end=340, fill="#9E2A2B", width=3)
-        d.arc((65, 56, 95, 90), start=200, end=340, fill="#9E2A2B", width=3)
-    else:
-        d.polygon(((45, 65), (95, 65), (88, 112), (52, 112)), fill="#D62828")
-        for x in range(50, 90, 12):
-            d.rectangle((x, 35, x+6, 68), fill="#FCBF49")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-
 def buat_qris(teks):
     buf = io.BytesIO()
     qrcode.make(teks).save(buf, format="PNG")
@@ -53,15 +29,36 @@ def buat_qris(teks):
 
 st.markdown('<div class="cafe-banner"><h1>☕ Kopi Nakula</h1><p>Specialty Coffee & Comfort Food</p></div>', unsafe_allow_html=True)
 
+# Foto Asli Makanan & Minuman (Wikimedia Commons CDN - Bebas Blokir & Stabil)
 menu_items = {
-    "Palm Sugar Latte": {"harga": 25000, "desc": "Espresso house blend, susu segar & gula aren.", "img": gambar_menu("kopi", "#6F4E37")},
-    "Caramel Macchiato": {"harga": 32000, "desc": "Espresso, steamed milk lembut & saus karamel.", "img": gambar_menu("kopi", "#8D5B4C")},
-    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin menyegarkan.", "img": gambar_menu("es", "#3E2723")},
-    "Croissant Butter": {"harga": 22000, "desc": "Pastry renyah berlapis mentega Prancis hangat.", "img": gambar_menu("roti", "#B07D62")},
-    "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": gambar_menu("kentang", "#9C6644")}
+    "Palm Sugar Latte": {
+        "harga": 25000,
+        "desc": "Espresso house blend, susu segar & gula aren organik.",
+        "img": "https://wikimedia.org"
+    },
+    "Caramel Macchiato": {
+        "harga": 32000,
+        "desc": "Espresso, steamed milk lembut & saus karamel.",
+        "img": "https://wikimedia.org"
+    },
+    "Americano Ice": {
+        "harga": 20000,
+        "desc": "Double shot espresso dingin yang menyegarkan.",
+        "img": "https://wikimedia.org"
+    },
+    "Croissant Butter": {
+        "harga": 22000,
+        "desc": "Pastry renyah berlapis mentega Prancis hangat.",
+        "img": "https://wikimedia.org"
+    },
+    "French Fries": {
+        "harga": 18000,
+        "desc": "Kentang goreng renyah gurih dengan saus.",
+        "img": "https://wikimedia.org"
+    }
 }
 
-for k, v in [("cart", {}), ("stage", "order"), ("odata", {})]:
+for k, v in (("cart", {}), ("stage", "order"), ("odata", {})):
     if k not in st.session_state: st.session_state[k] = v
 
 if st.session_state.stage == "qris":
@@ -83,7 +80,7 @@ if st.session_state.stage == "qris":
 elif st.session_state.stage == "receipt":
     d = st.session_state.odata
     st.success("🎉 Pesanan diproses! Tunjukkan struk ini ke kasir.")
-    rows = "".join([f"<div style='display:flex;justify-content:space-between;margin-bottom:4px;'><span>{k} x{q}</span><span>Rp {menu_items[k]['harga']*q:,}</span></div>" for k, q in d["items"].items()])
+    rows = "".join((f"<div style='display:flex;justify-content:space-between;margin-bottom:4px;'><span>{k} x{q}</span><span>Rp {menu_items[k]['harga']*q:,}</span></div>" for k, q in d["items"].items()))
     st.markdown(f"""
     <div class="receipt-box">
         <div style="text-align:center;border-bottom:1px dashed #A4907C;padding-bottom:8px;margin-bottom:10px;">
