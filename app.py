@@ -1,6 +1,6 @@
 import streamlit as st
 from datetime import datetime
-import random, io, os, base64, qrcode, urllib.request
+import random, io, base64, qrcode, urllib.request, wikipedia
 from PIL import Image, ImageDraw
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
@@ -23,26 +23,26 @@ header[data-testid="stHeader"] { display: none; }
 </style>
 """, unsafe_allow_html=True)
 
-# Mengambil foto asli dari API Wikimedia secara otomatis tanpa terpotong link
 @st.cache_data(show_spinner=False)
-def ambil_foto_asli(kata_kunci, warna_cadangan):
+def ambil_foto_wiki(judul_artikel, warna_bg):
     try:
-        api = f"https://wikimedia.org+{kata_kunci}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json"
-        req = urllib.request.Request(api, headers={"User-Agent": "KopiNakulaApp/1.0"})
-        import json
-        data = json.loads(urllib.request.urlopen(req, timeout=5).read().decode())
-        pages = data["query"]["pages"]
-        img_url = list(pages.values())[0]["imageinfo"][0]["thumburl"]
-        img_req = urllib.request.Request(img_url, headers={"User-Agent": "KopiNakulaApp/1.0"})
-        raw = urllib.request.urlopen(img_req, timeout=5).read()
-        return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+        page = wikipedia.page(judul_artikel, auto_suggest=False)
+        for url in page.images:
+            if url.lower().endswith((".jpg", ".jpeg", ".png")) and "icon" not in url.lower() and "logo" not in url.lower():
+                req = urllib.request.Request(url, headers={"User-Agent": "KopiNakula/1.0"})
+                img = Image.open(urllib.request.urlopen(req, timeout=6)).convert("RGB")
+                img.thumbnail((250, 250))
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=85)
+                return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
     except Exception:
-        img = Image.new("RGB", (140, 140), warna_cadangan)
-        d = ImageDraw.Draw(img)
-        d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        pass
+    img = Image.new("RGB", (140, 140), warna_bg)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 def buat_qris(teks):
     buf = io.BytesIO()
@@ -52,11 +52,11 @@ def buat_qris(teks):
 st.markdown('<div class="cafe-banner"><h1>☕ Kopi Nakula</h1><p>Specialty Coffee & Comfort Food</p></div>', unsafe_allow_html=True)
 
 menu_items = {
-    "Palm Sugar Latte": {"harga": 25000, "desc": "Espresso house blend, susu segar & gula aren organik.", "img": ambil_foto_asli("latte+art+coffee", "#6F4E37")},
-    "Caramel Macchiato": {"harga": 32000, "desc": "Espresso, steamed milk lembut & saus karamel.", "img": ambil_foto_asli("caramel+macchiato", "#8D5B4C")},
-    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin yang menyegarkan.", "img": ambil_foto_asli("iced+americano+coffee", "#3E2723")},
-    "Croissant Butter": {"harga": 22000, "desc": "Pastry renyah berlapis mentega Prancis hangat.", "img": ambil_foto_asli("butter+croissant", "#B07D62")},
-    "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": ambil_foto_asli("french+fries+food", "#9C6644")}
+    "Palm Sugar Latte": {"harga": 25000, "desc": "Espresso house blend, susu segar & gula aren organik.", "img": ambil_foto_wiki("Latte", "#6F4E37")},
+    "Caramel Macchiato": {"harga": 32000, "desc": "Espresso, steamed milk lembut & saus karamel.", "img": ambil_foto_wiki("Latte macchiato", "#8D5B4C")},
+    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin yang menyegarkan.", "img": ambil_foto_wiki("Caffè Americano", "#3E2723")},
+    "Croissant Butter": {"harga": 22000, "desc": "Pastry renyah berlapis mentega Prancis hangat.", "img": ambil_foto_wiki("Croissant", "#B07D62")},
+    "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": ambil_foto_wiki("French fries", "#9C6644")}
 }
 
 for k, v in (("cart", {}), ("stage", "order"), ("odata", {})):
