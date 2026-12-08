@@ -20,7 +20,13 @@ header[data-testid="stHeader"] { display: none; }
 .menu-title { font-size: 0.96rem; font-weight: 700; color: #2C1E16 !important; margin-bottom: 2px; }
 .menu-desc { font-size: 0.74rem; color: #5C4D43 !important; margin-bottom: 4px; line-height: 1.25; }
 .menu-price { font-size: 0.88rem; font-weight: 700; color: #8B4513 !important; }
-.stButton>button { background-color: #6F4E37 !important; color: #FFFFFF !important; border-radius: 10px; border: none; font-weight: 600; width: 100%; }
+.stButton>button { background-color: #6F4E37 !important; color: #FFFFFF !important; border-radius: 12px; border: none; font-weight: 700; width: 100%; padding: 0.65rem 1rem !important; font-size: 0.95rem !important; }
+.pay-card-active { background-color: #4A3222 !important; border: 2.5px solid #4A3222 !important; border-radius: 14px; padding: 14px 10px; text-align: center; margin-bottom: 6px; box-shadow: 0 4px 10px rgba(74,50,34,0.25); }
+.pay-card-active .p-title { color: #FFFFFF !important; font-weight: 800; font-size: 1.05rem; margin-bottom: 2px; }
+.pay-card-active .p-sub { color: #F5EBE0 !important; font-size: 0.78rem; }
+.pay-card-idle { background-color: #FAF6F0 !important; border: 2px solid #D5BDAF !important; border-radius: 14px; padding: 14px 10px; text-align: center; margin-bottom: 6px; }
+.pay-card-idle .p-title { color: #2C1E16 !important; font-weight: 800; font-size: 1.05rem; margin-bottom: 2px; }
+.pay-card-idle .p-sub { color: #6E6259 !important; font-size: 0.78rem; }
 .receipt-box { background-color: #FFFDF9 !important; border: 1.5px dashed #A4907C !important; border-radius: 14px; padding: 1.2rem; color: #2C1E16 !important; font-family: monospace; margin-top: 0.8rem; }
 .receipt-box * { color: #2C1E16 !important; }
 </style>
@@ -81,7 +87,7 @@ menu_items = {
     "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": ambil_foto_wiki("French fries", "#9C6644")}
 }
 
-for k, v in (("cart", {}), ("stage", "order"), ("odata", {})):
+for k, v in (("cart", {}), ("stage", "order"), ("odata", {}), ("pay_choice", "QRIS")):
     if k not in st.session_state: st.session_state[k] = v
 
 if st.session_state.stage == "qris":
@@ -159,13 +165,29 @@ else:
         tax = int(sub * 0.1); tot = sub + tax
         st.write(f"Subtotal: **Rp {sub:,}** | Pajak (10%): **Rp {tax:,}**")
         st.markdown(f"#### Total Bayar: Rp {tot:,}")
-        metode = st.radio("💳 Metode Pembayaran:", ("QRIS (Scan Barcode)", "Tunai / Cash (Bayar di Kasir)"))
-        b1, b2 = st.columns(2)
+
+        st.markdown("##### 💳 Pilih Metode Pembayaran")
+        p1, p2 = st.columns(2)
+        is_qris = st.session_state.pay_choice == "QRIS"
+        with p1:
+            cls1 = "pay-card-active" if is_qris else "pay-card-idle"
+            st.markdown(f'<div class="{cls1}"><div class="p-title">📱 QRIS</div><div class="p-sub">Scan E-Wallet / m-Banking</div></div>', unsafe_allow_html=True)
+            if st.button("Pilih QRIS" if not is_qris else "✓ QRIS Dipilih", key="btn_qris"):
+                st.session_state.pay_choice = "QRIS"; st.rerun()
+        with p2:
+            cls2 = "pay-card-active" if not is_qris else "pay-card-idle"
+            st.markdown(f'<div class="{cls2}"><div class="p-title">💵 TUNAI</div><div class="p-sub">Bayar Cash di Kasir</div></div>', unsafe_allow_html=True)
+            if st.button("Pilih Tunai" if is_qris else "✓ Tunai Dipilih", key="btn_tunai"):
+                st.session_state.pay_choice = "TUNAI"; st.rerun()
+
+        st.write("")
+        b1, b2 = st.columns((2, 1))
         if b1.button("✅ Kirim Pesanan"):
             if not nama.strip(): st.error("⚠️ Harap isi Nama Pemesan!")
             else:
-                st.session_state.odata = {"id": f"NKL-{random.randint(1000,9999)}", "nama": nama.strip(), "meja": meja, "items": dict(st.session_state.cart), "sub": sub, "tax": tax, "total": tot, "metode": metode, "waktu": datetime.now().strftime("%d/%m/%Y %H:%M"), "status": "MENUNGGU PEMBAYARAN TUNAI DI KASIR"}
-                st.session_state.stage = "qris" if "QRIS" in metode else "receipt"; st.rerun()
+                metode_label = "QRIS (Scan Barcode)" if is_qris else "Tunai / Cash (Bayar di Kasir)"
+                st.session_state.odata = {"id": f"NKL-{random.randint(1000,9999)}", "nama": nama.strip(), "meja": meja, "items": dict(st.session_state.cart), "sub": sub, "tax": tax, "total": tot, "metode": metode_label, "waktu": datetime.now().strftime("%d/%m/%Y %H:%M"), "status": "MENUNGGU PEMBAYARAN TUNAI DI KASIR"}
+                st.session_state.stage = "qris" if is_qris else "receipt"; st.rerun()
         if b2.button("🗑️ Hapus"):
             st.session_state.cart = {}; st.rerun()
     else:
