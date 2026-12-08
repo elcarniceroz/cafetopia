@@ -2,6 +2,9 @@ import streamlit as st
 from datetime import datetime
 import random, io, base64, qrcode, urllib.request, urllib.parse, json
 from PIL import Image, ImageDraw
+from qrcode.image.styledpil import StyledPilImage
+from qrcode.image.styles.moduledrawers.pil import RoundedModuleDrawer
+from qrcode.image.styles.colormasks import SolidFillColorMask
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
 
@@ -46,11 +49,28 @@ def ambil_foto_wiki(judul, warna_bg):
         img.save(buf, format="PNG")
         return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
-def buat_qris(teks):
-    buf = io.BytesIO()
-    qrcode.make(teks).save(buf, format="PNG")
-    return buf.getvalue()
+def buat_qris_estetik(order_id, total_rp):
+    qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=1)
+    qr.add_data(f"QRIS-KOPINAKULA-{order_id}-RP{total_rp}")
+    qr.make(fit=True)
+    qr_img = qr.make_image(
+        image_factory=StyledPilImage,
+        module_drawer=RoundedModuleDrawer(),
+        color_mask=SolidFillColorMask(back_color=(255, 253, 249), front_color=(62, 39, 35))
+    ).convert("RGB").resize((250, 250))
 
+    card = Image.new("RGB", (340, 430), "#FAF6F0")
+    d = ImageDraw.Draw(card)
+    d.rounded_rectangle((12, 12, 328, 418), radius=24, fill="#FFFDF9", outline="#D5BDAF", width=3)
+    d.rounded_rectangle((24, 24, 316, 84), radius=16, fill="#4A3222")
+    d.text((170, 44), "QRIS PAYMENT", fill="#FFFFFF", anchor="mm", font_size=18)
+    d.text((170, 66), "KOPI NAKULA • OFFICIAL", fill="#E6CCB2", anchor="mm", font_size=11)
+    card.paste(qr_img, (45, 102))
+    d.text((170, 372), f"ORDER #{order_id}", fill="#6E6259", anchor="mm", font_size=13)
+    d.text((170, 394), f"Rp {total_rp:,}", fill="#8B4513", anchor="mm", font_size=20)
+    buf = io.BytesIO()
+    card.save(buf, format="PNG")
+    return buf.getvalue()
 st.markdown('<div class="cafe-banner"><h1>☕ Kopi Nakula</h1><p>Specialty Coffee & Comfort Food</p></div>', unsafe_allow_html=True)
 
 menu_items = {
@@ -67,11 +87,11 @@ for k, v in (("cart", {}), ("stage", "order"), ("odata", {})):
 if st.session_state.stage == "qris":
     d = st.session_state.odata
     st.subheader("📱 Pembayaran QRIS")
-    st.info(f"Scan kode QRIS sebesar **Rp {d['total']:,}**")
-    _, mid, _ = st.columns((1, 2, 1))
+    st.info("Scan kartu QRIS di bawah menggunakan m-Banking atau e-Wallet Anda.")
+    _, mid, _ = st.columns((1, 3, 1))
     with mid:
-        st.image(buat_qris(f"QRIS-KOPINAKULA-{d['id']}-RP{d['total']}"), use_container_width=True)
-    st.markdown(f"<div style='text-align:center; margin-bottom:0.8rem;'>Total Tagihan:<br><span style='font-size:1.35rem; font-weight:bold;'>Rp {d['total']:,}</span></div>", unsafe_allow_html=True)
+        st.image(buat_qris_estetik(d['id'], d['total']), use_container_width=True)
+    st.write("")
     c1, c2 = st.columns(2)
     if c1.button("⬅️ Ubah"):
         st.session_state.stage = "order"; st.rerun()
