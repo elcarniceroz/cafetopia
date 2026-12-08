@@ -1,6 +1,7 @@
 import streamlit as st
 from datetime import datetime
-import random, io, qrcode
+import random, io, os, base64, qrcode, urllib.request
+from PIL import Image, ImageDraw
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
 
@@ -12,7 +13,7 @@ header[data-testid="stHeader"] { display: none; }
 .cafe-banner h1 { color: #FFFFFF !important; margin: 0; font-size: 1.45rem !important; }
 .cafe-banner p { color: #F5EBE0 !important; margin: 4px 0 0 0; font-size: 0.82rem; }
 .menu-card { display: flex; align-items: center; background-color: #FAF6F0 !important; border: 1px solid #DFD3C3 !important; border-radius: 14px; padding: 10px; margin-bottom: 8px; gap: 12px; }
-.menu-img { width: 78px; height: 78px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background-color: #E6CCB2; }
+.menu-img { width: 78px; height: 78px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
 .menu-title { font-size: 0.96rem; font-weight: 700; color: #2C1E16 !important; margin-bottom: 2px; }
 .menu-desc { font-size: 0.74rem; color: #5C4D43 !important; margin-bottom: 4px; line-height: 1.25; }
 .menu-price { font-size: 0.88rem; font-weight: 700; color: #8B4513 !important; }
@@ -22,6 +23,27 @@ header[data-testid="stHeader"] { display: none; }
 </style>
 """, unsafe_allow_html=True)
 
+# Mengambil foto asli dari API Wikimedia secara otomatis tanpa terpotong link
+@st.cache_data(show_spinner=False)
+def ambil_foto_asli(kata_kunci, warna_cadangan):
+    try:
+        api = f"https://wikimedia.org+{kata_kunci}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json"
+        req = urllib.request.Request(api, headers={"User-Agent": "KopiNakulaApp/1.0"})
+        import json
+        data = json.loads(urllib.request.urlopen(req, timeout=5).read().decode())
+        pages = data["query"]["pages"]
+        img_url = list(pages.values())[0]["imageinfo"][0]["thumburl"]
+        img_req = urllib.request.Request(img_url, headers={"User-Agent": "KopiNakulaApp/1.0"})
+        raw = urllib.request.urlopen(img_req, timeout=5).read()
+        return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+    except Exception:
+        img = Image.new("RGB", (140, 140), warna_cadangan)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
 def buat_qris(teks):
     buf = io.BytesIO()
     qrcode.make(teks).save(buf, format="PNG")
@@ -29,33 +51,12 @@ def buat_qris(teks):
 
 st.markdown('<div class="cafe-banner"><h1>☕ Kopi Nakula</h1><p>Specialty Coffee & Comfort Food</p></div>', unsafe_allow_html=True)
 
-# Foto Asli Makanan & Minuman (Wikimedia Commons CDN - Bebas Blokir & Stabil)
 menu_items = {
-    "Palm Sugar Latte": {
-        "harga": 25000,
-        "desc": "Espresso house blend, susu segar & gula aren organik.",
-        "img": "https://wikimedia.org"
-    },
-    "Caramel Macchiato": {
-        "harga": 32000,
-        "desc": "Espresso, steamed milk lembut & saus karamel.",
-        "img": "https://wikimedia.org"
-    },
-    "Americano Ice": {
-        "harga": 20000,
-        "desc": "Double shot espresso dingin yang menyegarkan.",
-        "img": "https://wikimedia.org"
-    },
-    "Croissant Butter": {
-        "harga": 22000,
-        "desc": "Pastry renyah berlapis mentega Prancis hangat.",
-        "img": "https://wikimedia.org"
-    },
-    "French Fries": {
-        "harga": 18000,
-        "desc": "Kentang goreng renyah gurih dengan saus.",
-        "img": "https://wikimedia.org"
-    }
+    "Palm Sugar Latte": {"harga": 25000, "desc": "Espresso house blend, susu segar & gula aren organik.", "img": ambil_foto_asli("latte+art+coffee", "#6F4E37")},
+    "Caramel Macchiato": {"harga": 32000, "desc": "Espresso, steamed milk lembut & saus karamel.", "img": ambil_foto_asli("caramel+macchiato", "#8D5B4C")},
+    "Americano Ice": {"harga": 20000, "desc": "Double shot espresso dingin yang menyegarkan.", "img": ambil_foto_asli("iced+americano+coffee", "#3E2723")},
+    "Croissant Butter": {"harga": 22000, "desc": "Pastry renyah berlapis mentega Prancis hangat.", "img": ambil_foto_asli("butter+croissant", "#B07D62")},
+    "French Fries": {"harga": 18000, "desc": "Kentang goreng renyah gurih dengan saus.", "img": ambil_foto_asli("french+fries+food", "#9C6644")}
 }
 
 for k, v in (("cart", {}), ("stage", "order"), ("odata", {})):
