@@ -5,7 +5,6 @@ from PIL import Image, ImageDraw
 
 st.set_page_config(page_title="Kopi Nakula", page_icon="☕", layout="centered")
 
-# CSS Mobile-First & Anti Dark-Mode Rusak
 st.markdown("""
 <style>
 .block-container { max-width: 460px !important; padding: 1rem 0.9rem 3rem 0.9rem !important; margin: auto; }
@@ -24,26 +23,25 @@ header[data-testid="stHeader"] { display: none; }
 </style>
 """, unsafe_allow_html=True)
 
-# Generator Gambar Ilustrasi Menu Internal (100% Muncul di HP tanpa Internet Eksternal)
 def gambar_menu(tipe, bg):
     img = Image.new("RGB", (140, 140), bg)
     d = ImageDraw.Draw(img)
     if tipe == "kopi":
-        d.rounded_rectangle([42, 45, 98, 105], radius=12, fill="#FFFFFF")
-        d.arc([88, 55, 112, 85], start=-90, end=90, fill="#FFFFFF", width=5)
-        d.rectangle([48, 52, 92, 65], fill="#D4A373")
+        d.rounded_rectangle((42, 45, 98, 105), radius=12, fill="#FFFFFF")
+        d.arc((88, 55, 112, 85), start=-90, end=90, fill="#FFFFFF", width=5)
+        d.rectangle((48, 52, 92, 65), fill="#D4A373")
     elif tipe == "es":
-        d.polygon([(46, 40), (94, 40), (86, 110), (54, 110)], fill="#FFFFFF")
-        d.rectangle([52, 55, 88, 102], fill="#4A2C18")
-        d.line([(75, 22), (68, 60)], fill="#E63946", width=4)
+        d.polygon(((46, 40), (94, 40), (86, 110), (54, 110)), fill="#FFFFFF")
+        d.rectangle((52, 55, 88, 102), fill="#4A2C18")
+        d.line(((75, 22), (68, 60)), fill="#E63946", width=4)
     elif tipe == "roti":
-        d.ellipse([30, 52, 110, 96], fill="#E09F3E")
-        d.arc([45, 56, 75, 90], start=200, end=340, fill="#9E2A2B", width=3)
-        d.arc([65, 56, 95, 90], start=200, end=340, fill="#9E2A2B", width=3)
+        d.ellipse((30, 52, 110, 96), fill="#E09F3E")
+        d.arc((45, 56, 75, 90), start=200, end=340, fill="#9E2A2B", width=3)
+        d.arc((65, 56, 95, 90), start=200, end=340, fill="#9E2A2B", width=3)
     else:
-        d.polygon([(45, 65), (95, 65), (88, 112), (52, 112)], fill="#D62828")
-        for x in:
-            d.rectangle([x, 35, x+6, 68], fill="#FCBF49")
+        d.polygon(((45, 65), (95, 65), (88, 112), (52, 112)), fill="#D62828")
+        for x in range(50, 90, 12):
+            d.rectangle((x, 35, x+6, 68), fill="#FCBF49")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
@@ -70,7 +68,7 @@ if st.session_state.stage == "qris":
     d = st.session_state.odata
     st.subheader("📱 Pembayaran QRIS")
     st.info(f"Scan kode QRIS sebesar **Rp {d['total']:,}**")
-    _, mid, _ = st.columns([1, 2, 1])
+    _, mid, _ = st.columns((1, 2, 1))
     with mid:
         st.image(buat_qris(f"QRIS-KOPINAKULA-{d['id']}-RP{d['total']}"), use_container_width=True)
     st.markdown(f"<div style='text-align:center; margin-bottom:0.8rem;'>Total Tagihan:<br><span style='font-size:1.35rem; font-weight:bold;'>Rp {d['total']:,}</span></div>", unsafe_allow_html=True)
@@ -110,7 +108,7 @@ elif st.session_state.stage == "receipt":
 
 else:
     nama = st.text_input("👤 Nama Pemesan:", placeholder="Ketik nama Anda...")
-    meja = st.selectbox("📍 Pilih Meja:", ["Meja 1", "Meja 2", "Meja 3", "Meja 4", "VIP 1"])
+    meja = st.selectbox("📍 Pilih Meja:", ("Meja 1", "Meja 2", "Meja 3", "Meja 4", "VIP 1"))
     st.markdown("##### 📋 Daftar Menu")
     for item, info in menu_items.items():
         st.markdown(f"""
@@ -132,7 +130,7 @@ else:
         sub = 0
         for item, qty in list(st.session_state.cart.items()):
             hrg = menu_items[item]["harga"] * qty; sub += hrg
-            r1, r2 = st.columns([3, 1])
+            r1, r2 = st.columns((3, 1))
             r1.write(f"**{item}** (x{qty}) — Rp {hrg:,}")
             if r2.button("➖", key=f"min_{item}"):
                 if st.session_state.cart[item] > 1: st.session_state.cart[item] -= 1
@@ -141,7 +139,7 @@ else:
         tax = int(sub * 0.1); tot = sub + tax
         st.write(f"Subtotal: **Rp {sub:,}** | Pajak (10%): **Rp {tax:,}**")
         st.markdown(f"#### Total Bayar: Rp {tot:,}")
-        metode = st.radio("💳 Metode Pembayaran:", ["QRIS (Scan Barcode)", "Tunai / Cash (Bayar di Kasir)"])
+        metode = st.radio("💳 Metode Pembayaran:", ("QRIS (Scan Barcode)", "Tunai / Cash (Bayar di Kasir)"))
         b1, b2 = st.columns(2)
         if b1.button("✅ Kirim Pesanan"):
             if not nama.strip(): st.error("⚠️ Harap isi Nama Pemesan!")
